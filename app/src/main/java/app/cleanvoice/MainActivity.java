@@ -65,13 +65,12 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final int REQ_PICK = 1001;
     private static final int REQ_RECORD = 1002;
+    private static final int REQ_NOTIF = 1003;
     private static final int PEAK_BINS = 128;
+    private static final long LONG_FRAMES = 15L * 60 * 16000; // 15 min at 16 kHz
+    private static final long SEGMENTED_FRAMES = 60L * 16000;  // 60 s
 
     private enum Screen { HOME, EDITOR, SETTINGS }
-
-    private static final class Cancelled extends RuntimeException {
-        Cancelled() { super("Cancelled"); }
-    }
 
     private static final class Item {
         String id;
@@ -93,7 +92,9 @@ public final class MainActivity extends Activity {
         boolean isCleaned() { return cleanedFile != null; }
     }
 
-    private final ExecutorService bg = Executors.newSingleThreadExecutor();
+    // Process-wide worker: survives Activity recreation and, together with
+    // CleanService's foreground state, keeps long jobs running in background.
+    private static final ExecutorService BG = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
 
     // screens
@@ -109,8 +110,9 @@ public final class MainActivity extends Activity {
     private View demoCard;
     private View emptyState;
     private LinearLayout filesContainer;
-    private Button btnPick;
-    private Button btnRecord;
+    private View btnPick;
+    private View btnRecord;
+    private TextView tvRecordLabel;
     private Button btnCleanAll;
     private View homeProgressWrap;
     private ProgressBar homeProgressBar;
@@ -126,15 +128,16 @@ public final class MainActivity extends Activity {
     private ImageButton btnPlayPause;
     private Button btnABOriginal;
     private Button btnABCleaned;
-    private Button btnClean;
+    private View btnClean;
+    private TextView tvCleanLabel;
     private View editorProgressWrap;
     private ProgressBar progressBar;
     private TextView progressText;
     private TextView statsText;
     private TextView statDelta;
     private TextView resultText;
-    private Button btnSave;
-    private Button btnShare;
+    private View btnSave;
+    private View btnShare;
     private ImageButton btnDelete;
 
     // settings
@@ -149,6 +152,9 @@ public final class MainActivity extends Activity {
     private Item current;
     private boolean busy;
     private volatile boolean cancelRequested;
+    private List<Item> pendingCleanTargets;
+    private volatile long cleanStartMs;
+    private volatile double cleanTotalSec;
 
     private MediaPlayer player;
     private boolean modeCleaned;
@@ -188,6 +194,7 @@ public final class MainActivity extends Activity {
         filesContainer = findViewById(R.id.filesContainer);
         btnPick = findViewById(R.id.btnPick);
         btnRecord = findViewById(R.id.btnRecord);
+        tvRecordLabel = findViewById(R.id.tvRecordLabel);
         btnCleanAll = findViewById(R.id.btnCleanAll);
         homeProgressWrap = findViewById(R.id.homeProgressWrap);
         homeProgressBar = findViewById(R.id.homeProgressBar);
@@ -203,6 +210,7 @@ public final class MainActivity extends Activity {
         btnABOriginal = findViewById(R.id.btnABOriginal);
         btnABCleaned = findViewById(R.id.btnABCleaned);
         btnClean = findViewById(R.id.btnClean);
+        tvCleanLabel = findViewById(R.id.tvCleanLabel);
         editorProgressWrap = findViewById(R.id.editorProgressWrap);
         progressBar = findViewById(R.id.progressBar);
         progressText = findViewById(R.id.progressText);
@@ -240,13 +248,13 @@ public final class MainActivity extends Activity {
         btnCleanAll.setOnClickListener(v -> {
             List<Item> pending = new ArrayList<>();
             for (Item item : items) if (!item.isCleaned()) pending.add(item);
-            cleanTargets(pending);
+            requestClean(pending);
         });
         btnClean.setOnClickListener(v -> {
             if (current != null) {
                 List<Item> one = new ArrayList<>();
                 one.add(current);
-                cleanTargets(one);
+                requestClean(one);
             }
         });
         findViewById(R.id.btnCancelClean).setOnClickListener(v -> cancelRequested = true);
@@ -270,6 +278,72 @@ public final class MainActivity extends Activity {
         refreshModeText();
         loadModelAsync();
         showScreen(Screen.HOME);
+        handleShareIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShareIntent(intent);
+    }
+
+    /** Imports shared/opened media: audio files as-is, video via its audio track. */
+    private void handleShareIntent(Intent intent) {
+        if (intent == null) return;
+        List<Uri> uris = new ArrayList<>();
+        String action = intent.getAction();
+        if (Intent.ACTION_SEND.equals(action)) {
+            Uri stream = streamUri(intent);
+            if (stream != null) uris.add(stream);
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            ArrayList<Uri> list = streamUris(intent);
+            if (list != null) {
+                uris.addAll(list);
+            } else {
+                Uri stream = streamUri(intent);
+                if (stream != null) uris.add(stream);
+            }
+        } else if (Intent.ACTION_VIEW.equals(action)) {
+            Uri data = intent.getData();
+            if (data != null) uris.add(data);
+        } else {
+            return;
+        }
+        List<Uri> media = new ArrayList<>();
+        for (Uri uri : uris) {
+            String type = null;
+            try {
+                type = getContentResolver().getType(uri);
+            } catch (Exception ignored) {
+            }
+            if (type == null || type.startsWith("audio/") || type.startsWith("video/")) {
+                media.add(uri);
+            }
+        }
+        if (!media.isEmpty()) {
+            loadUris(media);
+        } else if (!uris.isEmpty()) {
+            showHomeMessage("That file type isn't supported — share an audio or video file.");
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private Uri streamUri(Intent intent) {
+        try {
+            return intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private ArrayList<Uri> streamUris(Intent intent) {
+        try {
+            return intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     @Override
@@ -286,7 +360,6 @@ public final class MainActivity extends Activity {
         super.onDestroy();
         recording = false;
         releasePlayer();
-        bg.shutdownNow();
         if (ai != null) {
             try { ai.close(); } catch (Exception ignored) {}
             ai = null;
@@ -424,7 +497,7 @@ public final class MainActivity extends Activity {
     // ------------------------------------------------------------------ model
 
     private void loadModelAsync() {
-        bg.execute(() -> {
+        BG.execute(() -> {
             try {
                 byte[] model = readAsset("model_int8.onnx");
                 aiModelMb = model.length / 1048576.0;
@@ -605,16 +678,28 @@ public final class MainActivity extends Activity {
     private void loadUris(List<Uri> uris) {
         setBusy(true);
         showHomeMessage("Reading " + uris.size() + " file(s)…");
-        bg.execute(() -> {
+        BG.execute(() -> {
             List<Item> loaded = new ArrayList<>();
             StringBuilder errors = new StringBuilder();
             for (Uri uri : uris) {
+                long srcSize = sizeOf(uri);
+                if (srcSize > 300L * 1024 * 1024) {
+                    errors.append(displayName(uri))
+                            .append(": file is too large (max 300 MB) — please trim or split it\n");
+                    continue;
+                }
                 try {
                     WavIO.Audio audio;
                     try (InputStream in = getContentResolver().openInputStream(uri)) {
                         audio = WavIO.read(in);
                     } catch (Exception wavFailure) {
                         audio = AudioDecoder.decode(this, uri);
+                    }
+                    if (audio.sampleRate <= 0
+                            || audio.samples.length / (double) audio.sampleRate > 1800) {
+                        errors.append(displayName(uri))
+                                .append(": longer than 30 minutes — please trim or split the file\n");
+                        continue;
                     }
                     float[] samples = Resample.to16k(audio.samples, audio.sampleRate);
                     String label = displayName(uri);
@@ -628,7 +713,10 @@ public final class MainActivity extends Activity {
                     item.createdAt = System.currentTimeMillis();
                     item.sampleAsset = "";
                     item.origFile = writeOriginalFile(item, samples);
-                    item.samples16k = samples;
+                    // Drop the decoded audio: with many/large files queued,
+                    // keeping every float[] resident would risk OOM. It is
+                    // re-read from origFile on demand (loadAudioSync).
+                    item.samples16k = null;
                     item.origStats = AudioStats.compute(samples, 16000);
                     item.peaks = computePeaks(samples);
                     loaded.add(item);
@@ -663,7 +751,7 @@ public final class MainActivity extends Activity {
         }
         setBusy(true);
         showHomeMessage("Loading demo clip…");
-        bg.execute(() -> {
+        BG.execute(() -> {
             try {
                 byte[] bytes = readAsset(assetName);
                 File dir = filesDir("samples");
@@ -704,6 +792,17 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private long sizeOf(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.SIZE);
+                if (idx >= 0 && !c.isNull(idx)) return c.getLong(idx);
+            }
+        } catch (Exception ignored) {
+        }
+        return -1;
+    }
+
     private String displayName(Uri uri) {
         String name = null;
         try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
@@ -741,6 +840,16 @@ public final class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIF) {
+            getSharedPreferences("cleanvoice_prefs", MODE_PRIVATE)
+                    .edit().putBoolean("notif_asked", true).apply();
+            if (pendingCleanTargets != null) {
+                List<Item> pending = pendingCleanTargets;
+                pendingCleanTargets = null;
+                cleanTargets(pending);
+            }
+            return;
+        }
         if (requestCode == REQ_RECORD && grantResults.length > 0
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             startRecording();
@@ -771,7 +880,7 @@ public final class MainActivity extends Activity {
         recordBytes = new ByteArrayOutputStream();
         recording = true;
         recordStartMs = System.currentTimeMillis();
-        btnRecord.setText("Stop recording");
+        tvRecordLabel.setText("Stop recording");
         showHomeMessage("Recording… speak now. Tap Stop when done.");
         recorder.startRecording();
         recordThread = new Thread(() -> {
@@ -802,7 +911,7 @@ public final class MainActivity extends Activity {
         main.postDelayed(() -> {
             if (!recording) return;
             long secs = (System.currentTimeMillis() - recordStartMs) / 1000;
-            btnRecord.setText(String.format(Locale.US, "Stop recording (%d:%02d)", secs / 60, secs % 60));
+            tvRecordLabel.setText(String.format(Locale.US, "Stop recording (%d:%02d)", secs / 60, secs % 60));
             if (secs >= 600) {
                 stopRecording();
                 showHomeMessage("Stopped at the 10-minute recording limit.");
@@ -814,7 +923,7 @@ public final class MainActivity extends Activity {
 
     private void stopRecording() {
         recording = false;
-        btnRecord.setText("Record voice");
+        tvRecordLabel.setText("Record voice");
         Thread thread = recordThread;
         recordThread = null;
         if (recorder != null) {
@@ -837,7 +946,7 @@ public final class MainActivity extends Activity {
         ByteBuffer bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
         for (int i = 0; i < samples.length; i++) samples[i] = bb.getShort(i * 2) / 32768f;
         setBusy(true);
-        bg.execute(() -> {
+        BG.execute(() -> {
             try {
                 Item item = new Item();
                 item.id = newId();
@@ -886,7 +995,7 @@ public final class MainActivity extends Activity {
         resultText.setText("");
         updateABButtons();
         updateEditorButtons();
-        bg.execute(() -> {
+        BG.execute(() -> {
             try {
                 loadAudioSync(item);
                 main.post(() -> {
@@ -901,10 +1010,17 @@ public final class MainActivity extends Activity {
     }
 
     private void populateEditor(Item item) {
-        waveform.setData(item.samples16k, item.cleaned);
+        if (item.samples16k != null) {
+            waveform.setData(item.samples16k, item.cleaned);
+        } else if (item.peaks != null) {
+            waveform.setPeaks(item.peaks);
+        } else {
+            waveform.clear();
+        }
         waveform.setProgress(0f);
         seekBar.setProgress(0);
-        double dur = item.samples16k.length / 16000.0;
+        double dur = item.origStats != null ? item.origStats.durationSec
+                : (item.samples16k != null ? item.samples16k.length / 16000.0 : 0);
         tvTimeCurrent.setText("0:00");
         tvTimeTotal.setText(formatTimeMs((long) (dur * 1000)));
         if (item.origStats != null) {
@@ -927,6 +1043,19 @@ public final class MainActivity extends Activity {
     }
 
     private void loadAudioSync(Item item) throws Exception {
+        if (item.samples16k == null && frameCountOf(item) > LONG_FRAMES) {
+            // Very long file: stats by streaming windows, waveform from
+            // stored peaks — never decode the whole recording into memory.
+            try (WavIO.WavReader r = new WavIO.WavReader(item.origFile)) {
+                item.origStats = AudioStats.computeStreaming(r);
+            }
+            if (item.isCleaned()) {
+                try (WavIO.WavReader r = new WavIO.WavReader(item.cleanedFile)) {
+                    item.cleanedStats = AudioStats.computeStreaming(r);
+                }
+            }
+            return;
+        }
         if (item.samples16k == null) {
             WavIO.Audio audio;
             try (InputStream in = new FileInputStream(item.origFile)) {
@@ -957,17 +1086,18 @@ public final class MainActivity extends Activity {
 
     private void updateEditorButtons() {
         if (current == null) return;
-        boolean loaded = current.samples16k != null;
+        boolean loaded = current.samples16k != null || current.origStats != null;
         boolean canClean = !busy && loaded && !aiLoading();
         btnClean.setEnabled(canClean);
+        btnClean.setAlpha(canClean ? 1f : 0.55f);
         if (busy) {
-            btnClean.setText("Cleaning…");
+            tvCleanLabel.setText("Cleaning…");
         } else if (aiLoading() && switchAi.isChecked()) {
-            btnClean.setText("Loading AI model…");
+            tvCleanLabel.setText("Loading AI model…");
         } else if (current.isCleaned()) {
-            btnClean.setText("Cleaned · tap to clean again");
+            tvCleanLabel.setText("Cleaned · tap to clean again");
         } else {
-            btnClean.setText("Clean noise");
+            tvCleanLabel.setText("Clean noise");
         }
         btnSave.setEnabled(!busy && current.isCleaned());
         btnShare.setEnabled(!busy && current.isCleaned());
@@ -986,6 +1116,61 @@ public final class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ cleaning
 
+    private void requestClean(List<Item> targets) {
+        if (busy || targets == null || targets.isEmpty()) return;
+        SharedPreferences prefs = getSharedPreferences("cleanvoice_prefs", MODE_PRIVATE);
+        boolean needAsk = Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED
+                && !prefs.getBoolean("notif_asked", false);
+        if (needAsk) {
+            pendingCleanTargets = new ArrayList<>(targets);
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+            showHomeMessage("Allow notifications to track long cleaning jobs in the background.");
+            return;
+        }
+        cleanTargets(targets);
+    }
+
+    private long frameCountOf(Item item) {
+        if (item == null) return 0;
+        if (item.samples16k != null) return item.samples16k.length;
+        if (item.origFile == null) return 0;
+        try {
+            return SegmentedCleaner.framesOf(item.origFile);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private double durationSecOf(Item item) {
+        long frames = frameCountOf(item);
+        if (frames > 0) return frames / 16000.0;
+        return item != null && item.origStats != null ? item.origStats.durationSec : 0;
+    }
+
+    private void reportProgress(String label, float overall) {
+        overall = Math.max(0f, Math.min(1f, overall));
+        int pct = Math.round(overall * 100);
+        double elapsed = (System.currentTimeMillis() - cleanStartMs) / 1000.0;
+        double audioDone = overall * cleanTotalSec;
+        String speedEta = "";
+        if (elapsed > 0.3 && audioDone > 0.2) {
+            double speedup = audioDone / elapsed;
+            double eta = (overall > 0.02 && overall < 1) ? elapsed * (1 - overall) / overall : 0;
+            speedEta = String.format(Locale.US, " · %.1f× RT · ~%s left", speedup, fmtEta(eta));
+        }
+        String text = String.format(Locale.US, "Cleaning %s… %d%%%s", label, pct, speedEta);
+        setCleanProgress(overall, text);
+        CleanService.progress(text, pct);
+    }
+
+    private static String fmtEta(double sec) {
+        long s = Math.round(sec);
+        if (s < 60) return s + "s";
+        return (s / 60) + "m" + String.format(Locale.US, "%02ds", s % 60);
+    }
+
     private void cleanTargets(List<Item> targets) {
         if (busy || targets == null || targets.isEmpty()) return;
         cancelRequested = false;
@@ -999,7 +1184,12 @@ public final class MainActivity extends Activity {
         final boolean useAi = switchAi.isChecked() && ai != null;
         final Denoiser denoiser = useAi ? (Denoiser) ai : new DspDenoiser();
         final boolean autoLevel = switchAutoLevel.isChecked();
-        bg.execute(() -> {
+        CleanService.start(getApplicationContext());
+        cleanStartMs = System.currentTimeMillis();
+        cleanTotalSec = 0;
+        for (Item t : work) cleanTotalSec += durationSecOf(t);
+        if (cleanTotalSec <= 0) cleanTotalSec = work.size();
+        BG.execute(() -> {
             long tStart = System.currentTimeMillis();
             double totalAudioSec = 0;
             String failure = null;
@@ -1008,26 +1198,60 @@ public final class MainActivity extends Activity {
                 final Item item = work.get(idx);
                 final int fi = idx;
                 try {
-                    if (cancelRequested) throw new Cancelled();
-                    loadAudioSync(item);
+                    if (cancelRequested) throw new SegmentedCleaner.Cancelled();
+                    long frames = frameCountOf(item);
                     long t0 = System.currentTimeMillis();
-                    float[] cleaned = denoiser.enhance16k(item.samples16k, frac -> {
-                        if (cancelRequested) throw new Cancelled();
-                        float overall = (fi + frac) / work.size();
-                        main.post(() -> setCleanProgress(overall,
-                                "Cleaning " + item.label + "… " + Math.round(overall * 100) + "%"));
-                    });
-                    item.cleanSeconds = (System.currentTimeMillis() - t0) / 1000.0;
-                    totalAudioSec += item.samples16k.length / 16000.0;
-                    if (autoLevel) cleaned = autoLevel(cleaned);
-                    item.cleaned = cleaned;
-                    item.usedAi = useAi;
-                    item.cleanedStats = AudioStats.compute(cleaned, 16000);
-                    File outFile = new File(filesDir("cleaned"), item.id + "_cleaned.wav");
-                    WavIO.write(outFile, cleaned, 16000);
-                    item.cleanedFile = outFile;
-                    if (item.peaks == null) item.peaks = computePeaks(item.samples16k);
-                } catch (Cancelled c) {
+                    if (frames > SEGMENTED_FRAMES) {
+                        // Long file: streamed segment-by-segment, never fully in memory.
+                        File outFile = new File(filesDir("cleaned"), item.id + "_cleaned.wav");
+                        SegmentedCleaner.clean(item.origFile, outFile, denoiser, autoLevel, frac -> {
+                            if (cancelRequested) throw new SegmentedCleaner.Cancelled();
+                            final float overall = (fi + frac) / work.size();
+                            main.post(() -> reportProgress(item.label, overall));
+                        });
+                        item.cleanSeconds = (System.currentTimeMillis() - t0) / 1000.0;
+                        totalAudioSec += frames / 16000.0;
+                        item.cleaned = null;
+                        item.usedAi = useAi;
+                        try (WavIO.WavReader r = new WavIO.WavReader(outFile)) {
+                            item.cleanedStats = AudioStats.computeStreaming(r);
+                        }
+                        item.cleanedFile = outFile;
+                        if (item.origStats == null) {
+                            try (WavIO.WavReader r = new WavIO.WavReader(item.origFile)) {
+                                item.origStats = AudioStats.computeStreaming(r);
+                            }
+                        }
+                        if (item.samples16k != null) {
+                            // Editor already has the original in memory: decode
+                            // the cleaned result too so its waveform overlays.
+                            WavIO.Audio cleanedAudio;
+                            try (InputStream in = new FileInputStream(outFile)) {
+                                cleanedAudio = WavIO.read(in);
+                            }
+                            item.cleaned = Resample.to16k(cleanedAudio.samples, cleanedAudio.sampleRate);
+                        }
+                    } else {
+                        loadAudioSync(item);
+                        float[] cleaned = denoiser.enhance16k(item.samples16k, frac -> {
+                            if (cancelRequested) throw new SegmentedCleaner.Cancelled();
+                            float overall = (fi + frac) / work.size();
+                            main.post(() -> reportProgress(item.label, overall));
+                        });
+                        item.cleanSeconds = (System.currentTimeMillis() - t0) / 1000.0;
+                        totalAudioSec += item.samples16k.length / 16000.0;
+                        if (autoLevel) cleaned = autoLevel(cleaned);
+                        item.cleaned = cleaned;
+                        item.usedAi = useAi;
+                        item.cleanedStats = AudioStats.compute(cleaned, 16000);
+                        File outFile = new File(filesDir("cleaned"), item.id + "_cleaned.wav");
+                        WavIO.write(outFile, cleaned, 16000);
+                        item.cleanedFile = outFile;
+                    }
+                    if (item.peaks == null && item.samples16k != null) {
+                        item.peaks = computePeaks(item.samples16k);
+                    }
+                } catch (SegmentedCleaner.Cancelled c) {
                     cancelled = true;
                     break;
                 } catch (Exception e) {
@@ -1039,6 +1263,19 @@ public final class MainActivity extends Activity {
             final boolean wasCancelled = cancelled;
             final double elapsed = (System.currentTimeMillis() - tStart) / 1000.0;
             final double audioSec = totalAudioSec;
+            final double speedupFinal = elapsed > 0 ? audioSec / elapsed : 0;
+            if (wasCancelled) {
+                CleanService.finished(getApplicationContext(), "Cleaning cancelled",
+                        "No files were changed. Tap to reopen CleanVoice.", true);
+            } else if (failText != null) {
+                CleanService.finished(getApplicationContext(), "Cleaning stopped", failText, true);
+            } else {
+                CleanService.finished(getApplicationContext(),
+                        "Done — " + work.size() + (work.size() == 1 ? " file" : " files") + " cleaned",
+                        String.format(Locale.US, "Finished in %.1f s (%.1f× real-time). Tap to listen.",
+                                elapsed, speedupFinal),
+                        false);
+            }
             main.post(() -> {
                 setBusy(false);
                 homeProgressWrap.setVisibility(View.GONE);
@@ -1175,6 +1412,9 @@ public final class MainActivity extends Activity {
         if (current != null && current.samples16k != null) {
             return (int) (current.samples16k.length * 1000L / 16000);
         }
+        if (current != null && current.origStats != null) {
+            return (int) (current.origStats.durationSec * 1000);
+        }
         return 0;
     }
 
@@ -1288,7 +1528,7 @@ public final class MainActivity extends Activity {
     private void saveCleaned(Item item) {
         if (item == null || item.cleanedFile == null || busy) return;
         setBusy(true);
-        bg.execute(() -> {
+        BG.execute(() -> {
             String message;
             try {
                 if (Build.VERSION.SDK_INT >= 29) {

@@ -112,6 +112,45 @@ public final class TestMain {
         float[] rs = Resample.to16k(new float[44100], 44100);
         check("resample-len", rs.length == 16000, "len=" + rs.length);
 
+        // --- WavReader random-access slices vs whole-file read
+        try (WavIO.WavReader reader = new WavIO.WavReader(tmp)) {
+            float[] slice = reader.readFrames(100000, 5000);
+            double sliceErr = 0;
+            for (int i = 0; i < slice.length; i++) {
+                sliceErr = Math.max(sliceErr, Math.abs(slice[i] - audio.samples[100000 + i]));
+            }
+            check("wavreader-slice", reader.frames() == audio.samples.length && sliceErr < 3.5e-5,
+                    "frames=" + reader.frames() + " maxErr=" + sliceErr);
+        }
+
+        // --- SegmentedCleaner on a 75 s looped traffic file (streamed, low memory)
+        {
+            int target = 75 * 16000;
+            float[] looped = new float[target];
+            for (int i = 0; i < target; i++) {
+                looped[i] = traffic.samples[i % traffic.samples.length];
+            }
+            File segIn = new File(System.getProperty("java.io.tmpdir"), "cleanvoice-seg-in.wav");
+            File segOut = new File(System.getProperty("java.io.tmpdir"), "cleanvoice-seg-out.wav");
+            WavIO.write(segIn, looped, 16000);
+            SegmentedCleaner.clean(segIn, segOut, new DspDenoiser(), true, null);
+            WavIO.Audio segAudio;
+            try (FileInputStream in = new FileInputStream(segOut)) {
+                segAudio = WavIO.read(in);
+            }
+            AudioStats.Stats segStats;
+            try (WavIO.WavReader reader = new WavIO.WavReader(segOut)) {
+                segStats = AudioStats.computeStreaming(reader);
+            }
+            AudioStats.Stats loopStats = AudioStats.compute(looped, 16000);
+            check("segmented-len", segAudio.samples.length == target,
+                    "len=" + segAudio.samples.length);
+            check("segmented-finite", allFinite(segAudio.samples), "");
+            check("segmented-noisefloor-drop",
+                    segStats.noiseFloorDb < loopStats.noiseFloorDb - 3.0,
+                    "in=" + loopStats.noiseFloorDb + " out=" + segStats.noiseFloorDb);
+        }
+
         System.out.println(failures == 0 ? "ALL PASS" : failures + " FAILURES");
         System.exit(failures == 0 ? 0 : 1);
     }

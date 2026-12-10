@@ -43,6 +43,13 @@ Checksums are in the release's `SHA256SUMS.txt`. Install the APK, open
 ### Good to know
 
 - Works **fully offline** — the app has no INTERNET permission at all.
+- **Share to CleanVoice** from any app: send it an audio or video file
+  (or open one with it) and it imports, appears in your library, and
+  denoises — for video, the audio track is extracted and cleaned.
+- **Background cleaning:** long jobs keep running with live progress
+  and a completion notification (`Cleaning… 42% · 1.8× RT · ~12s left`),
+  even if you leave the editor; very long files stream segment-by-segment
+  instead of loading fully into memory.
 - Cleaned audio is **16 kHz mono WAV** (ideal for voice notes, calls and
   transcription). Files longer than 30 minutes should be trimmed first.
 - If the AI model ever can't load on a device, CleanVoice falls back to a

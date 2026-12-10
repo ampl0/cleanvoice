@@ -3,6 +3,10 @@
 
     <!-- Recording only. No INTERNET permission: everything runs offline on the device. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Background cleaning: foreground service + its completion notification. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-feature
         android:name="android.hardware.microphone"
         android:required="false" />
@@ -19,12 +23,38 @@
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share to CleanVoice from any app (audio or video; a video's
+                 audio track is extracted, cleaned and saved as WAV). -->
+            <intent-filter android:label="Clean with CleanVoice">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+            <!-- Open-with from file managers / players. -->
+            <intent-filter android:label="Open with CleanVoice">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+            </intent-filter>
         </activity>
+
+        <!-- Keeps long cleaning jobs alive in the background with progress/completion notifications. -->
+        <service
+            android:name=".CleanService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- Framework-only content provider used to share cleaned files (no AndroidX needed). -->
         <provider

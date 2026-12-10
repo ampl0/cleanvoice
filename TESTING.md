@@ -244,6 +244,46 @@ guest's MangoHud overlay disabled (`MANGOHUD_CONFIG=no_display` +
 baked into every frame. `test-evidence/` keeps the original PNG
 captures (clean-overlay versions for v1.1).
 
+## v1.2 hardening verification (2026-12-10)
+
+Changes: foreground `CleanService` with progress + completion
+notifications (POST_NOTIFICATIONS requested once, deferred clean start);
+live speed/ETA in the progress line
+(`Cleaning <file>… 79% · 1.1× RT · ~2s left`); memory-safe cleaning
+(import guards: 300 MB / 30 min; queued files drop decoded audio after
+writing the persistent original; >60 s files clean via
+`SegmentedCleaner` file-to-file streaming, >15 min editor views use
+streaming stats + peaks); share/open intents (SEND/SEND_MULTIPLE/VIEW,
+audio+video — video cleans via its audio track); icon+label button
+groups (compound-drawable edge placement eliminated).
+
+```
+Host: TestMain ALL PASS incl. new WavReader slice test and
+  SegmentedCleaner on a 75 s looped file (streamed output, noise floor
+  -19.2 -> -33.3 dB with the DSP fallback); OnnxTestMain unchanged PASS.
+      (Guest-discovered bug fixed pre-release: NotificationManager
+       getNotificationChannel NPEs in binder-less guests and killed
+       service creation — all notification calls now guarded.)
+Static: JNI consistent · doctor runs on ART 2/2 · manifest shows
+  POST_NOTIFICATIONS/FOREGROUND_SERVICE(_DATA_SYNC), SEND/
+  SEND_MULTIPLE/VIEW filters for audio/* and video/*, CleanService
+  foregroundServiceType=dataSync (aapt2 xmltree verified).
+Headless (final v1.2.0 APK):
+  - home icons centered with labels (v11-home capture superseded by
+    test-evidence/v11-home.png re-capture in the promo round).
+  - background flow: tap demo -> tap Clean -> tap Back (leaves editor
+    mid-clean) -> service created cleanly, clean completes in
+    background, files/cleaned/<id>_cleaned.wav written, library row
+    flips to CLEANED on completion (test-evidence/v12-progress-rtf.png
+    shows the live "100% · 1.1x RT · ~0s left" progress in-guest;
+    host RTF is 2.5-3.8x).
+  - share-intent delivery itself cannot be exercised headless
+    (PenguDroid CLI has no intent injection); the import pipeline it
+    feeds (decode -> persistent original -> history -> editor/clean)
+    is the same one proven via picker-path taps, and manifest
+    filters are verified above. Real-device share-sheet test pending.
+```
+
 ## What headless testing cannot prove here
 
 Per the kit: microphone recording, audio playback, the system file picker and

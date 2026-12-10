@@ -193,6 +193,41 @@ with `PENGUDROID_PROBE_VIEWS=1` or by locating the button rect in a frame.
 | empty OCR proof | install `tesseract-ocr`; the kit warns loudly now |
 | R8 breaks custom views/provider | keep rules in `app/proguard-rules.pro` (View `(Context, AttributeSet)` ctor, provider ctor, `ai.onnxruntime.**`) |
 
+## 7b. v1.2 additions (background, memory, share intents)
+
+- **Background cleaning:** `CleanService` (foreground, `dataSync`)
+  owns the notification; the Activity's static single-thread executor
+  does the work. Start it in `cleanTargets`, update it from the
+  progress callback (throttled, fully try/catch-guarded — binder-less
+  guests NPE inside `getNotificationChannel`), and post the completion
+  notification from the *background thread* when the loop ends, so it
+  fires even if the user has navigated away. POST_NOTIFICATIONS
+  (API 33+) is requested once, in context, with the clean deferred
+  until the result; denial still cleans. Force-stop/recents-swipe can
+  still kill the process — that is a platform rule, document it.
+- **Memory:** imports reject >300 MB sources and >30 min decoded audio;
+  queued items drop their decoded `float[]` after writing the
+  persistent original (reload on demand); >60 s files clean through
+  `SegmentedCleaner` (30 s core + 1 s context, file→file via
+  `WavIO.WavReader`/`writeHeader`+`writeSamples`), >15 min editor
+  views use `AudioStats.computeStreaming` + stored peaks. Host-test
+  both paths (`tools/host-test/TestMain.java`).
+- **Live RTF/ETA:** progress text = `Cleaning <label>… <pct>% · <x.x>× RT
+  · ~<eta> left`, derived from elapsed wall time and known total audio
+  seconds (sum of target durations, computed before the loop).
+- **Share/open intents:** `SEND`/`SEND_MULTIPLE` (stream extra) and
+  `VIEW` (content/file schemes) for `audio/*` and `video/*`,
+  `launchMode=singleTop` + `onNewIntent`; filter by resolved MIME
+  prefix, then feed the normal import pipeline. Video cleans via its
+  audio track (`AudioDecoder`/MediaExtractor); output stays WAV.
+  Headless PenguDroid cannot deliver intents (CLI has no intent
+  injection) — verify manifest with `aapt2 dump xmltree --file
+  AndroidManifest.xml app.apk` and say so honestly.
+- **Icon+label buttons:** never use compound drawables on centered
+  Buttons (icons strand at the padding edge — visible in v1.1 shots).
+  Use a horizontal `LinearLayout` icon+label group with
+  `gravity=center`; change the *label* TextView's text from code.
+
 ## 8. Publishing (maintainer steps)
 
 ```bash

@@ -88,33 +88,59 @@
                     android:textColor="#D9EDE3"
                     android:textSize="15sp" />
 
-                <Button
+                <LinearLayout
                     android:id="@+id/btnPick"
                     android:layout_width="match_parent"
                     android:layout_height="58dp"
                     android:layout_marginTop="16dp"
                     android:background="@drawable/bg_white_pill"
-                    android:drawableStart="@drawable/ic_file_add"
-                    android:drawablePadding="10dp"
-                    android:text="Pick audio file"
-                    android:textAllCaps="false"
-                    android:textColor="@color/ink"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
 
-                <Button
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_file_add" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="Pick audio file"
+                        android:textColor="@color/ink"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/btnRecord"
                     android:layout_width="match_parent"
                     android:layout_height="58dp"
                     android:layout_marginTop="10dp"
                     android:background="@drawable/bg_outline_white"
-                    android:drawableStart="@drawable/ic_mic"
-                    android:drawablePadding="10dp"
-                    android:drawableTint="#FFFFFF"
-                    android:text="Record voice"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="17sp" />
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_mic"
+                        android:tint="#FFFFFF" />
+
+                    <TextView
+                        android:id="@+id/tvRecordLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="Record voice"
+                        android:textColor="#FFFFFF"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/homeProgressWrap"
@@ -513,20 +539,33 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <Button
+            <LinearLayout
                 android:id="@+id/btnClean"
                 android:layout_width="match_parent"
                 android:layout_height="62dp"
                 android:layout_marginTop="20dp"
                 android:background="@drawable/bg_primary"
-                android:drawableStart="@drawable/ic_sparkle"
-                android:drawablePadding="10dp"
+                android:clickable="true"
                 android:enabled="false"
-                android:text="Clean noise"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_sparkle" />
+
+                <TextView
+                    android:id="@+id/tvCleanLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="Clean noise"
+                    android:textColor="#FFFFFF"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/editorProgressWrap"
@@ -615,37 +654,61 @@
                 android:orientation="horizontal"
                 android:weightSum="2">
 
-                <Button
+                <LinearLayout
                     android:id="@+id/btnSave"
                     android:layout_width="0dp"
                     android:layout_height="58dp"
                     android:layout_marginEnd="5dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_primary"
-                    android:drawableStart="@drawable/ic_download"
-                    android:drawablePadding="8dp"
+                    android:clickable="true"
                     android:enabled="false"
-                    android:text="Save"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
 
-                <Button
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_download" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="Save"
+                        android:textColor="#FFFFFF"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/btnShare"
                     android:layout_width="0dp"
                     android:layout_height="58dp"
                     android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_secondary"
-                    android:drawableStart="@drawable/ic_share"
-                    android:drawablePadding="8dp"
+                    android:clickable="true"
                     android:enabled="false"
-                    android:text="Share"
-                    android:textAllCaps="false"
-                    android:textColor="@color/accent_dark"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_share" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="Share"
+                        android:textColor="@color/accent_dark"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
             <View
@@ -767,7 +830,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Version 1.1.0\nAI: Fast-DPDFNet INT8 (Ceva DPDFNet) via ONNX Runtime.\n\nYour audio never leaves this device — there is no account, no cloud and no Internet permission in this app. Cleaned files are 16 kHz WAV."
+                    android:text="Version 1.2.0\nAI: Fast-DPDFNet INT8 (Ceva DPDFNet) via ONNX Runtime.\n\nYour audio never leaves this device — there is no account, no cloud and no Internet permission in this app. Cleaned files are 16 kHz WAV."
                     android:textColor="@color/muted"
                     android:textSize="14sp" />
             </LinearLayout>

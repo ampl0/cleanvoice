@@ -175,9 +175,50 @@ resize to 540px JPEG, run `python3 tools/make_promo.py`.
   lite AppImage mirror release `pengudroid-lite-v0.3.0` + fallback code +
   `docs/TEST-EXPERIENCE.md` (the full AppImage search/fix story).
 
-## 8. Current state & honest limits
+## 8. Hardening round (v1.2.0) — background, memory, speed, share
 
-- App: v1.1.0 (versionCode 2), Android 8+, offline, debug-signed test
+Review feedback on v1.1: no background execution or completion
+notification, no live speed/ETA, whole-file in-memory processing
+(OOM risk on long/many files), and an icon-placement bug (compound
+drawables stranded at button edges — visible in the v1.1 promos).
+All four fixed in v1.2.0:
+
+- **Background + notify:** `CleanService` foreground service
+  (`dataSync`) with throttled progress notifications and a completion
+  notification posted from the background thread; POST_NOTIFICATIONS
+  requested once in context (clean deferred until the answer, proceeds
+  either way); work runs on a process-wide executor so leaving the
+  editor mid-clean still completes and flips the library row to
+  CLEANED. Guest testing caught a real bug here: binder-less
+  environments NPE inside `getNotificationChannel` and killed service
+  creation — every notification call is now guarded (cleaning never
+  depends on the notification subsystem).
+- **Memory/large files:** import guards (300 MB source / 30 min decoded,
+  friendly errors instead of OOM); queued files drop decoded audio
+  after writing the persistent original; files >60 s clean through
+  `SegmentedCleaner` (30 s core + 1 s context, streamed file→file via
+  `WavIO.WavReader`); >15 min editor views use streaming stats +
+  stored peaks. Host-tested including a 75 s streamed DSP clean.
+- **Speed/ETA visibility:** live progress reads
+  `Cleaning <file>… 42% · 1.8× RT · ~12s left` (speed = audio-seconds
+  done ÷ elapsed; ETA from the same ratio), mirrored into the
+  notification; completion keeps the elapsed + ×RT summary. In-guest
+  capture OCR-verified the format (slow guest: 1.1× RT).
+- **Share/open support:** `ACTION_SEND(_MULTIPLE)` and `ACTION_VIEW`
+  for `audio/*` and `video/*` — share a voice note, song or video
+  *to* CleanVoice from any app; it imports (video via its audio
+  track), appears in the library, and denoises like any picked file.
+  Manifest filters verified with `aapt2 dump xmltree`; intent
+  *delivery* can't be exercised headless (PenguDroid CLI has no intent
+  injection) — the import pipeline it feeds is the tap-proven one.
+- **Icon placement bug:** hero/editor buttons rebuilt as
+  icon+label groups (centered `LinearLayout`), fixing the
+  edge-stranded compound-drawable icons seen in v1.1 screenshots;
+  promos regenerated from clean re-captures of the fixed UI.
+
+## 9. Current state & honest limits
+
+- App: v1.2.0 (versionCode 3), Android 8+, offline, debug-signed test
   builds (use your own upload key for stores).
 - Engine: Fast-DPDFNet INT8 Java port (65 dB host parity) + DSP fallback.
 - Not device-verified (headless cannot prove): mic recording audibility,
@@ -188,7 +229,7 @@ resize to 540px JPEG, run `python3 tools/make_promo.py`.
   image (no bundled component store/bridge); it downloads the runtime on
   first use, like the kit's original flow.
 
-## 9. Where to go next
+## 10. Where to go next
 
 - Reproduce everything: [`AI-REPRODUCE-GUIDE.md`](AI-REPRODUCE-GUIDE.md)
 - Why the architecture looks like this: [`IDEA-AND-PROCESS.md`](IDEA-AND-PROCESS.md)

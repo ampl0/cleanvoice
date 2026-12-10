@@ -3,6 +3,7 @@ package app.cleanvoice;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -10,7 +11,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 
 /** Minimal RIFF/WAV reader+writer (PCM 8/16/24/32-bit and float32, mono or downmixed). Pure Java. */
@@ -116,7 +119,14 @@ final class WavIO {
     }
 
     static void write(OutputStream out, float[] mono, int sampleRate) throws IOException {
-        int dataBytes = mono.length * 2;
+        writeHeader(out, mono.length, sampleRate);
+        writeSamples(out, mono);
+        out.flush();
+    }
+
+    /** Header for a streamed mono 16-bit WAV whose total frame count is known up front. */
+    static void writeHeader(OutputStream out, long frames, int sampleRate) throws IOException {
+        long dataBytes = frames * 2;
         ByteArrayOutputStream header = new ByteArrayOutputStream(44);
         putStr(header, "RIFF");
         putU32(header, 36 + dataBytes);
@@ -132,6 +142,10 @@ final class WavIO {
         putStr(header, "data");
         putU32(header, dataBytes);
         out.write(header.toByteArray());
+    }
+
+    /** Appends mono samples as 16-bit PCM to a stream already given a header. */
+    static void writeSamples(OutputStream out, float[] mono) throws IOException {
         byte[] chunk = new byte[8192];
         int i = 0;
         while (i < mono.length) {
@@ -144,7 +158,128 @@ final class WavIO {
             out.write(chunk, 0, n * 2);
             i += n;
         }
-        out.flush();
+    }
+
+    /**
+     * Random-access WAV reader for streamed processing: parse the header once,
+     * then read arbitrary frame ranges without loading the whole file.
+     */
+    static final class WavReader implements Closeable {
+        private final FileChannel channel;
+        private int channels;
+        private int sampleRate;
+        private int bits;
+        private boolean isFloat;
+        private long dataOffset;
+        private long frames;
+
+        WavReader(File file) throws IOException {
+            channel = FileChannel.open(file.toPath(), StandardOpenOption.READ);
+            try {
+                parseHeader();
+            } catch (IOException | RuntimeException e) {
+                channel.close();
+                throw e;
+            }
+        }
+
+        private void parseHeader() throws IOException {
+            ByteBuffer head = ByteBuffer.allocate(12);
+            readFullyAt(head, 0);
+            head.flip();
+            byte[] magic = new byte[12];
+            head.get(magic);
+            if (!"RIFF".equals(new String(magic, 0, 4, StandardCharsets.US_ASCII))
+                    || !"WAVE".equals(new String(magic, 8, 4, StandardCharsets.US_ASCII))) {
+                throw new IOException("Not a WAV file: " + channel.toString());
+            }
+            long fileSize = channel.size();
+            long pos = 12;
+            boolean foundData = false;
+            while (pos + 8 <= fileSize) {
+                ByteBuffer chunkHead = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN);
+                if (!readFullyAt(chunkHead, pos)) break;
+                chunkHead.flip();
+                byte[] idBytes = new byte[4];
+                chunkHead.get(idBytes);
+                String id = new String(idBytes, StandardCharsets.US_ASCII);
+                long size = chunkHead.getInt() & 0xFFFFFFFFL;
+                long body = pos + 8;
+                if ("fmt ".equals(id) && size >= 16) {
+                    ByteBuffer fmt = ByteBuffer.allocate((int) Math.min(size, 40))
+                            .order(ByteOrder.LITTLE_ENDIAN);
+                    readFullyAt(fmt, body);
+                    fmt.flip();
+                    int format = fmt.getShort() & 0xFFFF;
+                    if (format == 0xFFFE && size >= 40) {
+                        fmt.position(24);
+                        format = fmt.getShort() & 0xFFFF;
+                    }
+                    isFloat = format == 3;
+                    channels = Math.max(1, fmt.getShort() & 0xFFFF);
+                    sampleRate = fmt.getInt();
+                    bits = fmt.getShort(14) & 0xFFFF;
+                } else if ("data".equals(id)) {
+                    dataOffset = body;
+                    long avail = Math.min(size, fileSize - body);
+                    int frameBytes = Math.max(1, (bits / 8) * channels);
+                    frames = Math.max(0, avail / frameBytes);
+                    foundData = true;
+                    break;
+                }
+                pos = body + size + (size & 1);
+            }
+            if (!foundData || sampleRate <= 0 || bits <= 0) {
+                throw new IOException("WAV is missing audio data or format");
+            }
+        }
+
+        private boolean readFullyAt(ByteBuffer dst, long position) throws IOException {
+            long pos = position;
+            while (dst.hasRemaining()) {
+                int n = channel.read(dst, pos);
+                if (n < 0) return false;
+                pos += n;
+            }
+            return true;
+        }
+
+        int sampleRate() { return sampleRate; }
+        int channels() { return channels; }
+        long frames() { return frames; }
+
+        float[] readFrames(long startFrame, int count) throws IOException {
+            int frameBytes = Math.max(1, (bits / 8) * channels);
+            long want = Math.min((long) count, Math.max(0, frames - startFrame));
+            if (want <= 0) return new float[0];
+            ByteBuffer bb = ByteBuffer.allocate((int) (want * frameBytes))
+                    .order(ByteOrder.LITTLE_ENDIAN);
+            long readBytes = 0;
+            long pos = dataOffset + startFrame * frameBytes;
+            while (bb.hasRemaining()) {
+                int n = channel.read(bb, pos);
+                if (n < 0) break;
+                pos += n;
+                readBytes += n;
+            }
+            int gotFrames = (int) (readBytes / frameBytes);
+            float[] out = new float[gotFrames];
+            byte[] raw = bb.array();
+            int bytesPerSample = Math.max(1, bits / 8);
+            for (int f = 0; f < gotFrames; f++) {
+                double sum = 0;
+                for (int c = 0; c < channels; c++) {
+                    sum += decodeSample(raw, f * frameBytes + c * bytesPerSample, bits, isFloat);
+                }
+                out[f] = (float) (sum / channels);
+            }
+            return out;
+        }
+
+        @Override
+        public void close() throws IOException {
+            channel.close();
+        }
     }
 
     private static byte[] readAll(InputStream in) throws IOException {

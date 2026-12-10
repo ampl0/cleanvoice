@@ -11,3 +11,6 @@
 -keep public class app.cleanvoice.LocalFileProvider {
     public <init>();
 }
+-keep public class app.cleanvoice.CleanService {
+    public <init>();
+}
