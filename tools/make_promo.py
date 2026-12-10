@@ -124,7 +124,10 @@ def promo(filename, raw_name, kicker, headline, sub, footer):
     bottom = phone(img, RAW / raw_name, 540, 600)
     pill(d, 540, bottom + 44, footer, font(29, bold=True), fill=(255, 255, 255, 30))
     out = OUT / filename
-    img.convert("RGB").save(out, quality=86, optimize=True, progressive=True)
+    # Repo/web size budget: every promo <=60 KB (720x1280 JPEG q60 is still
+    # comfortably above Play's 320px minimum and legible at README sizes).
+    img.convert("RGB").resize((720, 1280), Image.LANCZOS).save(
+        out, quality=60, optimize=True, progressive=True)
     print(out, out.stat().st_size // 1024, "KB")
 
 
@@ -156,7 +159,8 @@ def social_preview():
         x += tw + 48 + 18
     phone(img, RAW / "raw-editor-cleaned.jpg", 1050, 36, w=330, radius=36)
     out = ROOT / "docs" / "social-preview.jpg"
-    img.convert("RGB").save(out, quality=86, optimize=True, progressive=True)
+    img.convert("RGB").resize((960, 480), Image.LANCZOS).save(
+        out, quality=62, optimize=True, progressive=True)
     print(out, out.stat().st_size // 1024, "KB")
 
 

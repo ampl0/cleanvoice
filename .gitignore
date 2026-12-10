@@ -12,3 +12,5 @@ dist/
 docs/promo-video/*.mp4
 docs/promo-video/stills/
 docs/promo-video/audio/*.wav
+
+__pycache__/

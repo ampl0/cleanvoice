@@ -17,18 +17,44 @@ repo, or the `v1.2.0` GitHub release asset of the same name.
 
 | # | Shot | On-screen (Persian) | Spoken line |
 |---|---|---|---|
-| 1 | Noise bars chaos, red hook pill | «سر و صدای محیط کلافه‌ات کرده؟» | سر و صدای محیط کلافه‌ات کرده؟ |
-| 2 | Pain rows with ✕ marks | «این صدا آشناست؟» | مشتری‌های کافه، بوق ماشین‌ها، همکارای پرحرف… صدات توی هر فایلی گم می‌شه. |
-| 3 | Reveal: logo + CleanVoice | «با یک لمس، صدای تمیز» | معرفی می‌کنم: کلین‌ویس. یه دکمه می‌زنی، هوش مصنوعی فقط صدای تو رو نگه می‌داره و بقیه‌ی دنیا رو حذف می‌کنه. |
-| 4 | Real home screen in phone frame | «فایل رو انتخاب کن. تمیزکاری شروع می‌شه.» | فایل صوتی یا ویدیوت رو انتخاب کن، یا همین‌جا ضبط کن. بقیه‌ش با کلین‌ویس! |
-| 5 | Real editor, original waveform | «این صدای شماست؟» + `Noise floor -34 dB` | این صدای شماست؛ غرق در سر و صدای محیط. |
-| 6 | Editor while cleaning | «در حال تمیزکاری…» + `79% · 1.1x RT · ~12s left` | در حال تمیزکاری… سرعت و زمان باقی‌مونده رو هم زنده می‌بینی. |
-| 7 | Real editor, cleaned (A/B on Cleaned) | «بعد؟ فقط صدای تو.» + `Noise floor -34 -> -92 dB` | بعدش؟ فقط صدای تو. نویز زمینه از منفی سی‌وپنج به منفی نود و دو دسی‌بل! |
-| 8 | Feature checklist | «چرا کلین‌ویس؟» + ۴ ردیف تیک‌دار | کاملاً آفلاین و خصوصی؛ بدون آپلود و بدون حساب کاربری. فایل‌های طولانی هم بدون هنگ تمیز می‌شن. |
-| 9 | CTA + QR to the latest release | «همین حالا دانلودش کن» + «رایگان · متن‌باز · فقط ۹.۳ مگابایت» | همین حالا دانلودش کن؛ لینکش توی بیوئه. کلین‌ویس: صدای تو، واضح‌تر از همیشه. |
+| 1 | Noise bars chaos, red hook pill | «سر و صدای محیط کلافه‌ات کرده؟» | سَرَ وَ صِدایِ مُحیطْ کَلافِه‌اَتْ کَردهْ؟ |
+| 2 | Pain rows with ✕ marks | «این صدا آشناست؟» | مُشتَری‌هایِ کافِهْ، بوقِ ماشینْ‌ها، هَمکارایِ پُرحَرفْ… صِداتْ تویِ هَر فایلی گُمْ می‌شِهْ. |
+| 3 | Reveal: logo + CleanVoice | «با یک لمس، صدای تمیز» | مُعَرِّفی می‌کُنَم: کِلِینْ وُوِیْسْ. یِهْ دُکْمِهْ می‌زَنی، هوشِ مَصنوعی فَقَطْ صِدایِ تو رُ نِگِه می‌دارهْ و بَقیِه‌یِ دُنیا رُ حَذفْ می‌کُنهْ. |
+| 4 | Real home screen in phone frame | «فایل رو انتخاب کن. تمیزکاری شروع می‌شه.» | فایلِ صَوتْی یا ویدیوتْ رُ اِنتِخابْ کُنْ، یا هَمین‌جا ضَبطْ کُنْ. بَقیه‌شْ با کِلِینْ وُوِیْسْ! |
+| 5 | Real editor, original waveform | «این صدای شماست؟» + `Noise floor -34 dB` | اینْ صِدایِ شُماستْ؛ غَرقْ دَر سَرُ صِدایِ مُحیطْ. |
+| 6 | Editor while cleaning | «در حال تمیزکاری…» + `79% · 1.1x RT · ~12s left` | دَر حالِ تَمیزکاری… سُرعَتْ و زَمانِ باقی‌موندهْ رُ هَم زِندِه می‌بینیْ. |
+| 7 | Real editor, cleaned (A/B on Cleaned) | «بعد؟ فقط صدای تو.» + `Noise floor -34 -> -92 dB` | بَعدَشْ؟ فَقَطْ صِدایِ تو. نُوِیزِ زَمینِهْ اَز مَنفیِ سی‌وپَنجْ بِه مَنفیِ نَوَدْ و دُوْ دِسی‌بِلْ! |
+| 8 | Feature checklist | «چرا کلین‌ویس؟» + ۴ ردیف تیک‌دار | کامِلاً آف‌لاینْ و خُصوصی؛ بِدونْ آپلودْ و بِدونْ حِسابِ کاربری. فایل‌هایِ طَولانی هَمْ بِدونْ هَنگْ تَمیزْ می‌شَنْ. |
+| 9 | CTA + QR to the latest release | «همین حالا دانلودش کن» + «رایگان · متن‌باز · فقط ۹.۳ مگابایت» | هَمینْ حالا دانلودِشْ کُنْ؛ لینکشْ تویِ بیوئِهْ. کِلِینْ وُوِیْسْ: صِدایِ تو، واضحْ‌تَر اَز هَمیشِهْ. |
 
 Subtitles: `docs/promo-video/audio/promo-fa.srt` (upload alongside the
 video on Instagram/YouTube for accessibility).
+
+### Pronunciation revision (v1.2 promo)
+
+The brand was first voiced from the undiacritized spelling
+«کلین‌ویس», which Cilla reads poorly. The script now carries full
+vocalization on every sentence (harakat incl. sukun, e.g.
+«کِلِینْ وُوِیْسْ») — with one honest caveat, verified in Cilla's
+`normalize_fa.py`: its normalizer **strips all diacritics** before
+synthesis, so for Cilla the pronunciation is carried by the letter
+spelling («کلین وویس», two words), while the diacritics do the work
+for human readers, the SRT, and any fallback engine. The spaced
+phonetic spelling replaced the ZWNJ one-word form in
+`tools/tts_fa.py` (`SENTENCES`, the source of truth for the table
+above). A Whisper-based A/B check was considered and dropped at
+director request — the director's own vocalized spelling is used.
+
+### Compressed deliverable
+
+The release MP4 is transcoded to **720×1280, ≤2 MB** (2-pass H.264
+200 kbps + AAC 80 kbps, voice re-mixed over the same music bed with
+sidechain ducking) so it uploads/downloads fast on mobile data;
+the 1080×1920 master is reproducible anytime with
+`tools/make_promo_video.py` (its `CRF`/bitrate knobs live in the
+ffmpeg calls there). All repo images are likewise capped at
+≤60 KB (`tools/make_promo.py` outputs 720×1280 q60; raw captures
+540px JPEG; evidence originals converted to 540px JPEG).
 
 ## Music — Suno prompt (replace the synthesized bed)
 

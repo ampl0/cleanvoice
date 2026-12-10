@@ -219,10 +219,10 @@ v1.1.0 release APK:
 pd-jni-check.sh  VERDICT: JNI symbols look consistent.
 pd-doctor.sh     verdict: runs on ART · loadable 2/2 · 96 DEX classes
 pd-fast.sh tab0  home renders (hero card, DEMO card, AI-ready pill in OCR);
-                 evidence: test-evidence/v11-home.png
+                 evidence: test-evidence/v11-home.jpg
 pd-click "Voices in a café"  -> editor opens (title/meta, 0:00/0:08,
                  LISTENING TO Original|Cleaned, ORIGINAL stats);
-                 evidence: test-evidence/v11-editor-before-clean.png
+                 evidence: test-evidence/v11-editor-before-clean.jpg
 one-session synth-click sequence (no autopilot):
   tap demo (211,1185) -> tap Clean (360,795) -> tap Cleaned segment
   (540,645) -> tap Play (105,645); every tap delivered (1 root(s)).
@@ -230,7 +230,7 @@ one-session synth-click sequence (no autopilot):
   over grey original, stats ORIGINAL -34.1 dB -> CLEANED -92.3 dB,
   button "Cleaned · tap to clean again"; guest wrote
   files/cleaned/<id>_cleaned.wav (279 KB, deleted before the run).
-  evidence: test-evidence/v11-editor-cleaned-ab.png
+  evidence: test-evidence/v11-editor-cleaned-ab.jpg
   Note: with only a 12 s gap after the Clean tap, the A/B tap landed
   while the slow guest was still cleaning (button disabled) and did not
   switch — allow ~30 s in-guest cleaning time before switching.
@@ -270,11 +270,11 @@ Static: JNI consistent · doctor runs on ART 2/2 · manifest shows
   foregroundServiceType=dataSync (aapt2 xmltree verified).
 Headless (final v1.2.0 APK):
   - home icons centered with labels (v11-home capture superseded by
-    test-evidence/v11-home.png re-capture in the promo round).
+    test-evidence/v11-home.jpg re-capture in the promo round).
   - background flow: tap demo -> tap Clean -> tap Back (leaves editor
     mid-clean) -> service created cleanly, clean completes in
     background, files/cleaned/<id>_cleaned.wav written, library row
-    flips to CLEANED on completion (test-evidence/v12-progress-rtf.png
+    flips to CLEANED on completion (test-evidence/v12-progress-rtf.jpg
     shows the live "100% · 1.1x RT · ~0s left" progress in-guest;
     host RTF is 2.5-3.8x).
   - share-intent delivery itself cannot be exercised headless

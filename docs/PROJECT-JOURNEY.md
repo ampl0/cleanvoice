@@ -211,16 +211,16 @@ Fix applied:
 
 | File | Size | Dimensions | Shows |
 |---|---|---|---|
-| `docs/promo/promo-1-home.jpg` | 154 KB | 1080×1920 | “Remove background noise in one tap” + home (hero, library row) |
-| `docs/promo/promo-2-before-after.jpg` | 158 KB | 1080×1920 | “Tap Clean. Hear the difference.” + editor cleaned, A/B selected, footer −34→−92 dB |
-| `docs/promo/promo-3-private-offline.jpg` | 156 KB | 1080×1920 | “No uploads. No account. Ever.” + editor before-clean |
-| `docs/social-preview.jpg` | 85 KB | 1280×640 | GitHub social card: logo, headline, badges, editor phone |
-| `docs/screenshots/raw-home.jpg` | 51 KB | 540×960 | Raw home capture (promo 1 source) |
-| `docs/screenshots/raw-editor-cleaned.jpg` | 61 KB | 540×960 | Raw editor-after-clean capture (promo 2 source) |
-| `docs/screenshots/raw-editor-before.jpg` | 61 KB | 540×960 | Raw editor-before-clean capture (promo 3 source) |
-| `test-evidence/v11-home.png` | 99 KB | 720×1280 | Original home capture (proof) |
-| `test-evidence/v11-editor-before-clean.png` | 105 KB | 720×1280 | Editor opened via tap, before clean |
-| `test-evidence/v11-editor-cleaned-ab.png` | 106 KB | 720×1280 | Editor after tap-driven clean + A/B switch |
+| `docs/promo/promo-1-home.jpg` | 57 KB | 720×1280 | “Remove background noise in one tap” + home (hero, library row) |
+| `docs/promo/promo-2-before-after.jpg` | 59 KB | 720×1280 | “Tap Clean. Hear the difference.” + editor cleaned, A/B selected, footer −34→−92 dB |
+| `docs/promo/promo-3-private-offline.jpg` | 59 KB | 720×1280 | “No uploads. No account. Ever.” + editor before-clean |
+| `docs/social-preview.jpg` | 36 KB | 960×480 | GitHub social card: logo, headline, badges, editor phone |
+| `docs/screenshots/raw-home.jpg` | 43 KB | 540×960 | Raw home capture (promo 1 source) |
+| `docs/screenshots/raw-editor-cleaned.jpg` | 50 KB | 540×960 | Raw editor-after-clean capture (promo 2 source) |
+| `docs/screenshots/raw-editor-before.jpg` | 50 KB | 540×960 | Raw editor-before-clean capture (promo 3 source) |
+| `test-evidence/v11-home.jpg` | 45 KB | 540×960 | Original home capture (proof, JPEG) |
+| `test-evidence/v11-editor-before-clean.jpg` | 53 KB | 540×960 | Editor opened via tap, before clean (JPEG) |
+| `test-evidence/v11-editor-cleaned-ab.jpg` | 53 KB | 540×960 | Editor after tap-driven clean + A/B switch (JPEG) |
 | `test-evidence/guest-cleaned-voices.wav` | 279 KB | audio | Guest-produced cleaned WAV (v1.0 run) |
 
 Promos are also attached to the v1.1.0 GitHub release. Regenerate any
