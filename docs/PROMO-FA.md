@@ -101,19 +101,9 @@ any quiet 3–10 s clip ending at a pause via `--voice` /
 `get_state_for_audio_prompt` (bundled voice1/voice2 prompts;
 see the bundle's AI-GUIDE.md).
 
-**Tiny-Ava alternative (same author, `mehdi-hf/tiny-ava`):** if you
-need exact brand pronunciation, tiny-ava v2 (8.2M params, 34.4 MB
-ONNX, CC BY 4.0) takes **native IPA phoneme tokens** — verified here
-by feeding hand-built IPA `[k l iː n v ɔɪ s …]` to the Maya (EN)
-voice: intelligible speech at ~18–22× RT on this container (upstream
-34×/81×). Persian goes through its bundled G2P (`persian-g2p-tiny`),
-where diacritics *do* steer vowels. Trade-off: **no voice cloning**
-— fixed voices only (Parisa/Mana FA, Maya EN). For future promos:
-tiny-ava (Mana) + IPA brand override is the recommended voice path;
-samples from the verification run are in
-`docs/promo-video/audio/tinyava-*.wav` (EN-IPA brand, FA-via-G2P,
-FA-with-IPA-brand). Whisper-tiny ASR of the Persian samples is
-garbled (tiny Persian ASR is weak) — judge those by ear.
+**TTS research** (phonemes, cloning, model comparisons) lives in a
+private research repo — contact the owner for access. The shipped
+promo voice is Cilla-Lite voice1 (CC BY-NC, attributed).
 
 **Offline bundle:** `cilla-lite-bundle.zip` (attached to the v1.3.0
 release) packages the exact model weights, tokenizer, upstream code,
