@@ -116,6 +116,10 @@ see that repo's `docs/TEST-EXPERIENCE.md` for the search trail and fixes.
 
 ## Documentation
 
+- [`docs/PROJECT-JOURNEY.md`](docs/PROJECT-JOURNEY.md) — the whole story
+  in one file: original ask → research → v1.0 build → layered testing →
+  the missing-AppImage detour and lite mirror → v1.1 enhancement round →
+  Play-style screenshot/promo round → publishing, with a shot inventory.
 - [`docs/IDEA-AND-PROCESS.md`](docs/IDEA-AND-PROCESS.md) — the idea, the
   research findings, architecture decisions, and every hurdle hit while
   getting from upstream repos to a shipped APK.

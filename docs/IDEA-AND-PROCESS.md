@@ -1,5 +1,11 @@
 # Idea & process — how CleanVoice came to be
 
+> **v1.1 update:** this document describes the v1.0 architecture and
+> build process. The later enhancement round (library/editor/settings
+> redesign), screenshot/promo round, and publishing history are covered
+> chronologically in [`PROJECT-JOURNEY.md`](PROJECT-JOURNEY.md); the
+> current UI is described there and in the README.
+
 ## The problem
 
 Voice recordings made anywhere except a studio — phone calls in cafés,
