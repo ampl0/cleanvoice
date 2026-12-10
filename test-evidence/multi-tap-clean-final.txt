@@ -1,0 +1,18 @@
+d: Voices in a café (sample) - 8.9 s-
+16000 Hz
+3 - Clean the noise
+Clean noise now
+Cleaning Voices in a café (sample)... 100%
+Waveform (grey = original, green = cleaned)
+ORIGINAL
+Duration 8.9 s + Peak 0.0 dB :
+Level -17.0 dB
+Noise floor -34.1 dB + Voice above
+noise ~19.9 dB - Silence 5%
+CLEANED (8.9 s)
+Duration 8.9 s + Peak -1.0 dB -:
+Level -18.7 dB
+Noise floor -92.3 dB + Voice above
+noise ~76.5 dB « Silence 66%
+Noise floor change: -58.2 dB
+(lower = cleaner)

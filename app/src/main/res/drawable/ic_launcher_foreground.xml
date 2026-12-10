@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple audio bars shrinking to one clean bar: noisy in, clean out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#9DB4A8"
+        android:pathData="M18,44 h7 v20 h-7 z" />
+    <path
+        android:fillColor="#9DB4A8"
+        android:pathData="M30,32 h7 v44 h-7 z" />
+    <path
+        android:fillColor="#9DB4A8"
+        android:pathData="M42,48 h7 v12 h-7 z" />
+    <path
+        android:fillColor="#0E9F6E"
+        android:pathData="M58,28 h8 v52 h-8 z" />
+    <path
+        android:fillColor="#0E9F6E"
+        android:pathData="M72,42 h8 v24 h-8 z" />
+    <path
+        android:fillColor="#0E9F6E"
+        android:pathData="M86,54 h8 v0 h-8 z" />
+</vector>

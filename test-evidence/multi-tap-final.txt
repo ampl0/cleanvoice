@@ -1,0 +1,15 @@
+Fe Voice
+Fast Al noise removal for voice recordings.
+Offline, private, one tap.
+Al model ready: Fast-DPDFNet INT8 (2.9
+MB), offline.
+1- Try asample
+Noisy clips from the Fast-DPDFNet project. Tap
+one, then tap Clean.
+Voices in a café
+Traffic and horns
+2 - Your audio
+Pick audio file (you can pick several)
+Record voice
+Selected: Voices in a café (sample) - 8.9 s -
+16000 Hz

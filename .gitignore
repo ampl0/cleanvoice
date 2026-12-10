@@ -1,0 +1,10 @@
+*.iml
+.gradle/
+local.properties
+app/build/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+# Built APKs are published as GitHub Release assets, not committed.
+dist/
