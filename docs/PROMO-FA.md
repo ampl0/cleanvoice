@@ -89,6 +89,13 @@ non-commercial use with attribution; for a commercial campaign either
 license it (oncillaai.com) or re-render the voice with the Edge-TTS
 fallback (`tools/tts_fa.py` without `CILLA_DIR`).
 
+**Offline bundle:** `cilla-lite-bundle.zip` (attached to the v1.3.0
+release) packages the exact model weights, tokenizer, upstream code,
+voice prompts and samples used here, plus install/usage/AI guides —
+unzip it in any other project and it runs with no Hugging Face access
+or downloads (`HF_HUB_OFFLINE=1` verified). See the bundle's own
+`README.md` + `AI-GUIDE.md`.
+
 ## Instagram caption (ready to paste)
 
 ```
