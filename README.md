@@ -9,11 +9,13 @@ real-time on a phone CPU. Also known (search terms): audio denoiser, noise
 removal, noise cancellation, voice cleaner, speech enhancement, background
 noise remover, call recorder cleaner.
 
-![CleanVoice home screen after the AI model loads in a headless guest](docs/screenshots/01-home-ai-ready.png)
+<p align="center">
+  <img src="docs/promo/promo-1-home.jpg" width="300" alt="Remove background noise in one tap — CleanVoice home screen">
+  <img src="docs/promo/promo-2-before-after.jpg" width="300" alt="Tap Clean, hear the difference — before/after waveform with instant A/B switching">
+  <img src="docs/promo/promo-3-private-offline.jpg" width="300" alt="No uploads, no account — 100% private, on-device AI">
+</p>
 
-| Tap-to-clean result (headless guest capture) | Tap “Traffic and horns” sample |
-|---|---|
-| ![After tapping a sample and Clean: cleaned stats, noise floor −92.3 dB](docs/screenshots/02-tap-to-clean-result.png) | ![Sample selected after a synthetic tap](docs/screenshots/03-tap-traffic-sample.png) |
+<p align="center"><em>Remove background noise · Tap Clean, hear the difference · 100% private, offline</em></p>
 
 ## Download
 
