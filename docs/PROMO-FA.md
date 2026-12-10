@@ -89,6 +89,18 @@ non-commercial use with attribution; for a commercial campaign either
 license it (oncillaai.com) or re-render the voice with the Edge-TTS
 fallback (`tools/tts_fa.py` without `CILLA_DIR`).
 
+**Custom phonemes:** not on Cilla-Lite — verified empirically: its
+sentencepiece tokenizer maps every Latin word to `<unk>`
+(`sp.encode("salaam")` → `[▁, <unk>]`), `speak()` on Latin input
+returns 0.00 s (the normalizer drops non-Persian letters), and the
+CLI refuses it. The romanised-phoneme passthrough in
+`normalize_fa.py` belongs to the v2 sibling (`mehdi-hf/cilla`).
+For Lite, pronunciation control = Persian-letter phonetic respelling
+(as done for «کِلِینْ وُوِیْسْ» above). **Voice cloning is supported**:
+any quiet 3–10 s clip ending at a pause via `--voice` /
+`get_state_for_audio_prompt` (bundled voice1/voice2 prompts;
+see the bundle's AI-GUIDE.md).
+
 **Offline bundle:** `cilla-lite-bundle.zip` (attached to the v1.3.0
 release) packages the exact model weights, tokenizer, upstream code,
 voice prompts and samples used here, plus install/usage/AI guides —
