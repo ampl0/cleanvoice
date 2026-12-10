@@ -17,6 +17,13 @@ noise remover, call recorder cleaner.
 
 <p align="center"><em>Remove background noise · Tap Clean, hear the difference · 100% private, offline</em></p>
 
+<p align="center">
+  <a href="https://github.com/ampl0/cleanvoice/releases/download/v1.2.0/cleanvoice-promo-fa.mp4">
+    <strong>▶ Watch the 52-second Persian promo video (MP4, 8.4 MB)</strong>
+  </a><br>
+  <sub>Vertical Reel format, Persian voiceover, real app captures — script, Suno music prompt and regeneration in <a href="docs/PROMO-FA.md">docs/PROMO-FA.md</a></sub>
+</p>
+
 ## Download
 
 From the [latest release](https://github.com/ampl0/cleanvoice/releases/latest):
