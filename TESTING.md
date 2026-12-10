@@ -204,6 +204,38 @@ The guest apphost accepts a *sequence* of real MotionEvent taps
    The pre-deleted guest output `cache/cleaned/cleanvoice_…wav` was
    rewritten during the run (279 KB).
 
+## v1.1 redesign verification (2026-12-10)
+
+The v1.1 UI restructures the app into Home (persistent file library with
+waveform thumbs + status chips, hero pick/record card, demo clips demoted
+to a small DEMO card shown only when the library is empty), Editor
+(seekable waveform with playhead, play/pause transport, Original/Cleaned
+segmented A/B switch, stats card, save/share/delete), and Settings.
+History persists in `files/` (originals + cleaned WAVs) with metadata in
+SharedPreferences; cleaning is cancelable. Verified on the final
+v1.1.0 release APK:
+
+```
+pd-jni-check.sh  VERDICT: JNI symbols look consistent.
+pd-doctor.sh     verdict: runs on ART · loadable 2/2 · 96 DEX classes
+pd-fast.sh tab0  home renders (hero card, DEMO card, AI-ready pill in OCR);
+                 evidence: test-evidence/v11-home.png
+pd-click "Voices in a café"  -> editor opens (title/meta, 0:00/0:08,
+                 LISTENING TO Original|Cleaned, ORIGINAL stats);
+                 evidence: test-evidence/v11-editor-before-clean.png
+one-session synth-click sequence (no autopilot):
+  tap demo (211,1185) -> tap Clean (360,795) -> tap Cleaned segment
+  (540,645) -> tap Play (105,645); every tap delivered (1 root(s)).
+  Final frame: CLEANED segment selected, waveform shows green cleaned
+  over grey original, stats ORIGINAL -34.1 dB -> CLEANED -92.3 dB,
+  button "Cleaned · tap to clean again"; guest wrote
+  files/cleaned/<id>_cleaned.wav (279 KB, deleted before the run).
+  evidence: test-evidence/v11-editor-cleaned-ab.png
+  Note: with only a 12 s gap after the Clean tap, the A/B tap landed
+  while the slow guest was still cleaning (button disabled) and did not
+  switch — allow ~30 s in-guest cleaning time before switching.
+```
+
 ## What headless testing cannot prove here
 
 Per the kit: microphone recording, audio playback, the system file picker and

@@ -155,16 +155,23 @@ PENGUDROID_CLICK_TEXT='Traffic and horns' PENGUDROID_TRACE_INPUT=1 \
 # NOTE: shipped pd-click.sh single-quotes its $(basename) call — use pd-fast's quoting form.
 
 # multi-tap sequence in one launch (delays are per-tap waits, cumulative):
-PENGUDROID_SYNTH_CLICK='525,615@15000;195,615@6000'   # Traffic, then Voices (720x1280 space)
+# v1.1 layout, 720x1280 frame space — Voices demo button centre is
+# (211,1185) per the apphost's own click-text rect log; re-derive yours
+# with PENGUDROID_PROBE_VIEWS=1 or a frame dump before hardcoding.
+PENGUDROID_SYNTH_CLICK='211,1185@15000;360,795@6000;540,645@30000;105,645@4000'
 PENGUDROID_PROBE_DELAY=6000
-#   -> final selection = Voices (second tap wins) — proves ordered real taps
+#   -> tap demo -> tap Clean -> tap "Cleaned" segment -> tap Play, one session
+#   -> editor shows CLEANED stats (noise floor ~-92 dB), Cleaned segment
+#      selected, and files/cleaned/*_cleaned.wav (re)written — delete the
+#      guest's files/ + shared_prefs before the run to prove provenance.
+#      Allow the A/B tap a long gap after Clean: the slow guest may still
+#      be cleaning (button disabled) when a too-early tap lands.
 
-# full tap->clean flow: tap sample, then focus-keys down to the below-fold
-# Clean button (a text-tap there reports "found no match" — not shown):
+# v1.0 layout alternative for reaching a below-fold Clean button: tap the
+# sample, then focus-keys (Tab x5, Enter) — a text-tap there reports
+# "found no match" because the button is not shown in a ScrollView:
 PENGUDROID_SYNTH_CLICK='195,615@15000'
 PENGUDROID_SYNTH_KEYS='20000:15,+800,15,+800,15,+800,15,+800,15,+800,28'  # Tab x5, Enter
-#   -> screen scrolls to result (ORIGINAL -34.1 dB -> CLEANED ~-92 dB)
-#   -> guest cache/cleaned/*.wav (re)written — delete it before the run to prove provenance
 ```
 
 Coordinates above are for this app's 720×1280 frame dump; re-derive yours

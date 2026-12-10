@@ -6,6 +6,8 @@
     <color name="muted">#5C6B63</color>
     <color name="accent">#0E9F6E</color>
     <color name="accent_dark">#0B7A55</color>
+    <color name="accent_soft">#E3F4EC</color>
+    <color name="danger">#B3261E</color>
     <color name="warn_bg">#FFF4E0</color>
     <color name="line">#DCE5DF</color>
     <color name="wave_clean">#0E9F6E</color>

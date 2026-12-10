@@ -22,10 +22,15 @@ public final class LocalFileProvider extends ContentProvider {
     static final String AUTHORITY = "app.cleanvoice.fileprovider";
     private static final UriMatcher MATCHER = new UriMatcher(UriMatcher.NO_MATCH);
 
+    private static final String[] KNOWN_SUBDIRS = {
+            "cleaned", "originals", "original_play", "samples_play", "samples"};
+
     static {
         MATCHER.addURI(AUTHORITY, "cleaned/*", 1);
         MATCHER.addURI(AUTHORITY, "original_play/*", 2);
         MATCHER.addURI(AUTHORITY, "samples_play/*", 3);
+        MATCHER.addURI(AUTHORITY, "originals/*", 4);
+        MATCHER.addURI(AUTHORITY, "samples/*", 5);
     }
 
     public static Uri uriFor(File cacheDir, String subdir, String fileName) {
@@ -47,13 +52,18 @@ public final class LocalFileProvider extends ContentProvider {
         if (parts.size() < 2) throw new FileNotFoundException("Bad path: " + uri);
         String subdir = parts.get(0);
         String name = new File(parts.get(1)).getName(); // basename only: blocks ../ traversal
-        if (!subdir.equals("cleaned") && !subdir.equals("original_play") && !subdir.equals("samples_play")) {
-            throw new FileNotFoundException("Unknown area: " + subdir);
+        boolean known = false;
+        for (String allowed : KNOWN_SUBDIRS) {
+            if (allowed.equals(subdir)) { known = true; break; }
         }
-        File base = new File(getContext().getCacheDir(), subdir);
-        File file = new File(base, name);
-        if (!file.isFile()) throw new FileNotFoundException("Missing file: " + name);
-        return file;
+        if (!known) throw new FileNotFoundException("Unknown area: " + subdir);
+        // Persistent app files first (library), then legacy cache locations.
+        File[] bases = {getContext().getFilesDir(), getContext().getCacheDir()};
+        for (File root : bases) {
+            File file = new File(new File(root, subdir), name);
+            if (file.isFile()) return file;
+        }
+        throw new FileNotFoundException("Missing file: " + name);
     }
 
     @Override
