@@ -6,15 +6,32 @@ android {
     namespace 'app.cleanvoice'
     compileSdk 34
 
+    flavorDimensions "quality"
+
     defaultConfig {
         applicationId "app.cleanvoice"
         minSdk 26
         targetSdk 34
-        versionCode 3
-        versionName "1.2.0"
+        versionCode 4
+        versionName "1.3.0"
 
         // Tiny APKs: ABI slices are declared under splits below (Gradle forbids
         // specifying them in both places).
+    }
+
+    // Two editions from one codebase: int8 (default, 2.9 MB model, fastest)
+    // and hq (full-precision FP32 model, ~8.3 MB, closest to reference).
+    // Each flavor carries its own assets/model_int8.onnx (same asset name,
+    // so the Java streamer is unchanged); ERB meta is identical for both.
+    productFlavors {
+        int8 {
+            dimension "quality"
+        }
+        hq {
+            dimension "quality"
+            applicationIdSuffix ".hq"
+            versionNameSuffix "-HQ"
+        }
     }
 
     splits {

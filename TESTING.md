@@ -284,6 +284,39 @@ Headless (final v1.2.0 APK):
     filters are verified above. Real-device share-sheet test pending.
 ```
 
+## HQ edition (FP32 model, v1.3.0)
+
+Same app, full-precision model: a Gradle flavor (`hq`, applicationId
+`app.cleanvoice.hq`) whose bundled `model_int8.onnx` asset is actually
+the FP32 batched export (8.3 MB, dynamic-T `seq_bt_v1`, identical
+ERB/meta to INT8 — verified byte-equal meta). The Java streamer is
+unchanged (T=10 chunks are valid for the dynamic-T model).
+
+```
+Host (desktop JVM, desktop ORT jar, FP32 model):
+  voices:  noise floor -34.1 -> -96.8 dB (INT8: -91.5)
+           vs Python FP32 streamer: SNR 78.17 dB, maxdiff 0.00003
+  traffic: noise floor -19.1 -> -83.7 dB (INT8: -73.8), 3.2x RT
+  (INT8 host was 2.5-3.6x RT; FP32 published quality: PESQ 2.87 vs 2.85)
+Guest (x86_64 HQ APK, PenguDroid):
+  pd-doctor: app.cleanvoice.hq, runs on ART, 2/2 loadable
+  pd-fast tab0: OCR "AI model ready · Fast-DPDFNet HQ (FP32) (8.3 MB)"
+  tap sequence demo -> Clean -> Cleaned segment -> Play completes;
+  evidence: test-evidence/v12-editor-cleaned-ab.png is INT8; HQ run
+  frames in /tmp/shots-hq-multi (stats show the FP32 noise floors).
+```
+
+The other upstream family — **`dpdfnet2_48khz_hr`** (48 kHz,
+n_fft 960, hop 480, 481 bins, erb 32 / spec 96, state 56,436, T=1
+`spec+state` interface, 11 MB) — was downloaded and inspected: it is
+*not* covered by fast-dpdfnet's batched exporter (baseline-16k only)
+or its streamer (8/16 kHz only). A 48 kHz edition needs a generalized
+T=1 streamer (960-pt FFT, state-vector carry, per-frame ORT calls at
+100/s — likely well under real-time per frame overhead) and its own
+parity harness against a T=1 reference derived from the model
+metadata. Scoped as future work in AI-REPRODUCE-GUIDE §7c; not
+shipped half-verified.
+
 ## What headless testing cannot prove here
 
 Per the kit: microphone recording, audio playback, the system file picker and

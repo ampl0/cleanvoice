@@ -32,6 +32,16 @@ From the [latest release](https://github.com/ampl0/cleanvoice/releases/latest):
 |---|---|---|
 | [`CleanVoice-android-arm64.apk`](https://github.com/ampl0/cleanvoice/releases/latest/download/CleanVoice-android-arm64.apk) | 9.3 MB | Real Android phones (most devices today) |
 | [`CleanVoice-android-x86_64.apk`](https://github.com/ampl0/cleanvoice/releases/latest/download/CleanVoice-android-x86_64.apk) | 11 MB | Emulators and headless test rigs |
+| [`CleanVoice-HQ-android-arm64.apk`](https://github.com/ampl0/cleanvoice/releases/latest/download/CleanVoice-HQ-android-arm64.apk) | 15 MB | **HQ edition** (FP32 model, `app.cleanvoice.hq`) — max fidelity |
+| [`CleanVoice-HQ-android-x86_64.apk`](https://github.com/ampl0/cleanvoice/releases/latest/download/CleanVoice-HQ-android-x86_64.apk) | 16 MB | HQ edition for emulators / headless rigs |
+
+**HQ edition:** same app with the full-precision FP32 Fast-DPDFNet
+model (all the bundled demo/test clips and features identical).
+Measured delta vs INT8 is small but real (published PESQ 2.87 vs
+2.85; deeper noise floors on the sample clips: traffic −83.7 dB vs
+−73.8 dB) at roughly half the processing speed and +5 MB size.
+Default INT8 unless you want every last bit of fidelity. Both
+editions install side by side (`app.cleanvoice` / `app.cleanvoice.hq`).
 
 Checksums are in the release's `SHA256SUMS.txt`. Install the APK, open
 **CleanVoice**, and follow the five numbered steps on screen:

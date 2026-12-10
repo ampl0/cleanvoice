@@ -228,6 +228,37 @@ with `PENGUDROID_PROBE_VIEWS=1` or by locating the button rect in a frame.
   Use a horizontal `LinearLayout` icon+label group with
   `gravity=center`; change the *label* TextView's text from code.
 
+## 7c. HQ edition (FP32 flavor) and the 48 kHz model
+
+**HQ flavor (shipped in v1.3.0):** the FP32 sibling of the INT8 model
+(`dpdfnet_baseline_bt_fp32.onnx`, 8.3 MB, dynamic-T) dropped into
+`app/src/hq/assets/model_int8.onnx` (same asset name ⇒ zero Java
+changes; ERB/meta verified identical to INT8). Gradle:
+`productFlavors { int8; hq { applicationIdSuffix ".hq";
+versionNameSuffix "-HQ" } }` under dimension `quality`.
+Build: `./gradlew assembleRelease` (all flavors × ABIs), or
+`assembleInt8Release` / `assembleHqRelease`. Verify on host by pointing
+`OnnxTestMain -Dassets=` at a dir containing the FP32 file as
+`model_int8.onnx` + the shared `dpdfnet_meta.bin`, with a Python FP32
+reference WAV as `-Dpyref=` (expect ≈78 dB SNR — measured).
+Honest quality delta: published PESQ 2.87 (FP32) vs 2.85 (INT8);
+same-checkpoint aligned SNR vs T=1 reference 65 dB vs 53 dB. HQ costs
++5.4 MB download and roughly half the speed — a fidelity choice,
+not a different league.
+
+**48 kHz HR model (investigated, not shipped):**
+`onnx/dpdfnet2_48khz_hr.onnx` on Hugging Face (11 MB) is a different
+beast: `dpdfnet2_48khz_hr`, 48 kHz, n_fft 960, hop 480, 481 freq bins,
+erb 32 / spec 96, **state_size 56436**, T=1 interface
+(`spec [1,1,481,2]` + `state_in` → `spec_e` + `state_out`). The
+batched exporter refuses it (baseline-16k only) and fast-dpdfnet's
+streamer hardcodes 16 kHz. A port means: generalized FFT (960 =
+2⁶·3·5 needs a radix‑3 step), Vorbis window 960, T=1 streaming with
+state-vector carry (100 ORT calls/sec of audio — expect ≪ real-time
+on CPU), plus a Python T=1 reference derived from the metadata
+(`_run_reference_t1_16k` generalized) to prove parity before touching
+Java. Do not ship it on analogy alone.
+
 ## 8. Publishing (maintainer steps)
 
 ```bash

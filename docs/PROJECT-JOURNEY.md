@@ -333,9 +333,32 @@ All four fixed in v1.2.0:
   edge-stranded compound-drawable icons seen in v1.1 screenshots;
   promos regenerated from clean re-captures of the fixed UI.
 
+### HQ edition (v1.3.0, same hardening cycle)
+
+Asked for a high-quality version using “the other model”. The other
+model that the existing pipeline fully supports is the **FP32 batched
+export** — shipped as a Gradle flavor (`hq`, id `app.cleanvoice.hq`,
+model asset swapped, streamer untouched, meta verified identical).
+Host-verified first: Java FP32 vs Python FP32 at **78.17 dB SNR**
+(maxdiff 0.00003), traffic noise floor −83.7 dB (INT8: −73.8),
+voices −96.8 dB (INT8: −91.5). Guest-verified: doctor “runs on ART”,
+status pill reads HQ (FP32) (8.3 MB), tap→clean→A/B→play completes.
+APKs grow to 15 MB (arm64) / 16 MB (x86_64); speed roughly halves.
+Honest framing: published quality delta is small (PESQ 2.87 vs 2.85) —
+HQ is the fidelity-max choice, INT8 remains the default.
+
+Also investigated: **`dpdfnet2_48khz_hr`** (true 48 kHz bandwidth).
+Metadata: 48 kHz, FFT 960, hop 480, 481 bins, state 56,436, T=1
+interface. It is *not* supported by fast-dpdfnet's exporter/streamer
+(baseline-16k only), so it needs a new generalized T=1 streamer +
+its own parity harness — scoped in AI-REPRODUCE-GUIDE §7c as the
+next step rather than shipped half-verified. If wideband quality
+becomes the priority, that port (960-pt FFT incl. radix‑3, state
+carry, per-frame calls) is the road; expect ≪ real-time-per-core.
+
 ## 10. Current state & honest limits
 
-- App: v1.2.0 (versionCode 3), Android 8+, offline, debug-signed test
+- App: v1.3.0 (versionCode 4; INT8 default + HQ FP32 flavor), Android 8+, offline, debug-signed test
   builds (use your own upload key for stores).
 - Engine: Fast-DPDFNet INT8 Java port (65 dB host parity) + DSP fallback.
 - Not device-verified (headless cannot prove): mic recording audibility,

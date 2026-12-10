@@ -830,7 +830,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Version 1.2.0\nAI: Fast-DPDFNet INT8 (Ceva DPDFNet) via ONNX Runtime.\n\nYour audio never leaves this device — there is no account, no cloud and no Internet permission in this app. Cleaned files are 16 kHz WAV."
+                    android:text="Version 1.3.0\nAI: Fast-DPDFNet (Ceva DPDFNet) via ONNX Runtime — INT8 edition, or HQ FP32 edition in the .hq build.\n\nYour audio never leaves this device — there is no account, no cloud and no Internet permission in this app. Cleaned files are 16 kHz WAV."
                     android:textColor="@color/muted"
                     android:textSize="14sp" />
             </LinearLayout>

@@ -520,9 +520,10 @@ public final class MainActivity extends Activity {
 
     private void refreshModeText() {
         if (ai != null) {
+            String edition = aiModelMb > 5 ? "HQ (FP32)" : "INT8";
             modelStatus.setText(String.format(Locale.US,
-                    "AI model ready · Fast-DPDFNet INT8 (%.1f MB) · works offline%s",
-                    aiModelMb, switchAi.isChecked() ? "" : " · simple reducer selected"));
+                    "AI model ready · Fast-DPDFNet %s (%.1f MB) · works offline%s",
+                    edition, aiModelMb, switchAi.isChecked() ? "" : " · simple reducer selected"));
         } else if (aiError != null) {
             modelStatus.setText("AI model unavailable on this device (" + aiError
                     + "). Simple noise reduction will be used.");
